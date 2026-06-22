@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>LibraFlow — Library Management System</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600;700&family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+<link rel="stylesheet" href="/static/css/style.css"/>
+</head>
+<body data-page="{{ page }}">
+
+<!-- SIDEBAR -->
+<nav class="sidebar">
+  <div class="sidebar-logo">
+    <h1>LibraFlow</h1>
+    <span>Library Management System</span>
+  </div>
+
+  <div class="nav-section">Overview</div>
+  <a href="/" class="nav-item {% if page=='dashboard' %}active{% endif %}">
+    <span class="nav-icon">📊</span> Dashboard
+  </a>
+
+  <div class="nav-section">Sprint 1 — Catalog</div>
+  <a href="/books" class="nav-item {% if page=='books' %}active{% endif %}">
+    <span class="nav-icon">📚</span> Books
+  </a>
+  <a href="/members" class="nav-item {% if page=='members' %}active{% endif %}">
+    <span class="nav-icon">👥</span> Members
+  </a>
+
+  <div class="nav-section">Sprint 2 — Search</div>
+  <a href="/search" class="nav-item {% if page=='search' %}active{% endif %}">
+    <span class="nav-icon">🔍</span> Search & Catalog
+  </a>
+
+  <div class="nav-section">Sprint 3 — Circulation</div>
+  <a href="/borrow" class="nav-item {% if page=='borrow' %}active{% endif %}">
+    <span class="nav-icon">📤</span> Borrow Books
+  </a>
+  <a href="/return" class="nav-item {% if page=='return' %}active{% endif %}">
+    <span class="nav-icon">📥</span> Return Books
+  </a>
+  <a href="/loans" class="nav-item {% if page=='loans' %}active{% endif %}">
+    <span class="nav-icon">📋</span> Loan History
+  </a>
+
+  <div class="sidebar-footer">Sprint 3 · Circulation System</div>
+</nav>
+
+<!-- MAIN -->
+<div class="main">
+  <div class="topbar">
+    <div>
+      <div class="topbar-title" id="page-title">
+        {% if page=='dashboard' %}Dashboard
+        {% elif page=='books' %}Books
+        {% elif page=='members' %}Members
+        {% elif page=='search' %}Search & Catalog
+        {% elif page=='borrow' %}Borrow Books
+        {% elif page=='return' %}Return Books
+        {% elif page=='loans' %}Loan History
+        {% endif %}
+      </div>
+      <div class="topbar-sub">
+        {% if page=='dashboard' %}Welcome to LibraFlow Management System
+        {% elif page=='books' %}Sprint 1 — Manage book catalog and inventory
+        {% elif page=='members' %}Sprint 1 — Manage library member records
+        {% elif page=='search' %}Sprint 2 — Search and filter the book catalog
+        {% elif page=='borrow' %}Sprint 3 — Issue books to library members
+        {% elif page=='return' %}Sprint 3 — Register returned books
+        {% elif page=='loans' %}Sprint 3 — View all borrowing transactions
+        {% endif %}
+      </div>
+    </div>
+    <div class="search-bar">
+      <span>🔍</span>
+      <input type="text" placeholder="Quick search books..." id="global-search"
+             oninput="if(this.value) window.location='/search?q='+encodeURIComponent(this.value)"/>
+    </div>
+  </div>
+
+  <div class="content">
+
+    <!-- ===== DASHBOARD ===== -->
+    {% if page == 'dashboard' %}
+    <div class="stats-row">
+      <div class="stat-card"><div class="stat-icon">📚</div><div class="stat-label">Total Books</div><div class="stat-value" id="stat-books">…</div></div>
+      <div class="stat-card green"><div class="stat-icon">👥</div><div class="stat-label">Members</div><div class="stat-value" id="stat-members">…</div></div>
+      <div class="stat-card blue"><div class="stat-icon">📤</div><div class="stat-label">Active Loans</div><div class="stat-value" id="stat-loans">…</div></div>
+      <div class="stat-card red"><div class="stat-icon">⚠️</div><div class="stat-label">Overdue</div><div class="stat-value" id="stat-overdue">…</div></div>
+    </div>
+    <div class="dash-grid">
+      <div class="dash-card">
+        <div class="dash-card-title">📤 Currently Borrowed</div>
+        <table><thead><tr><th>Member</th><th>Book</th><th>Due Date</th><th>Status</th></tr></thead>
+        <tbody id="dash-active"></tbody></table>
+      </div>
+      <div class="dash-card">
+        <div class="dash-card-title">⚠️ Overdue Books</div>
+        <table><thead><tr><th>Member</th><th>Book</th><th>Days Late</th></tr></thead>
+        <tbody id="dash-overdue"></tbody></table>
+      </div>
+      <div class="dash-card">
+        <div class="dash-card-title">✅ Recently Returned</div>
+        <table><thead><tr><th>Member</th><th>Book</th><th>Returned</th></tr></thead>
+        <tbody id="dash-returned"></tbody></table>
+      </div>
+      <div class="dash-card">
+        <div class="dash-card-title">📚 Book Inventory</div>
+        <table><thead><tr><th>Title</th><th>Available</th><th>Total</th></tr></thead>
+        <tbody id="dash-inventory"></tbody></table>
+      </div>
+    </div>
+    {% endif %}
+
+    <!-- ===== BOOKS ===== -->
+    {% if page == 'books' %}
+    <div id="alert-box" class="alert"></div>
+    <div class="section-header">
+      <div class="section-title">Book Catalog</div>
+      <button class="btn btn-primary" onclick="openModal('modal-add-book')">＋ Add Book</button>
+    </div>
+    <div class="filter-bar">
+      <input type="text" placeholder="Filter by title or author..." id="book-filter" oninput="loadBooks()"/>
+      <select id="genre-filter" onchange="loadBooks()">
+        <option value="">All Genres</option>
+        <option>Fiction</option><option>Non-Fiction</option><option>Science</option>
+        <option>History</option><option>Technology</option><option>Literature</option>
+      </select>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>ISBN</th><th>Title</th><th>Author</th><th>Genre</th><th>Available</th><th>Total</th><th>Actions</th></tr></thead>
+        <tbody id="books-table"><tr class="empty-row"><td colspan="7">Loading…</td></tr></tbody>
+      </table>
+    </div>
+    {% endif %}
+
+    <!-- ===== MEMBERS ===== -->
+    {% if page == 'members' %}
+    <div id="alert-box" class="alert"></div>
+    <div class="section-header">
+      <div class="section-title">Library Members</div>
+      <button class="btn btn-primary" onclick="openModal('modal-add-member')">＋ Add Member</button>
+    </div>
+    <div class="filter-bar">
+      <input type="text" placeholder="Search members..." id="member-filter" oninput="loadMembers()"/>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Member ID</th><th>Name</th><th>Email</th><th>Phone</th><th>Active Loans</th><th>Actions</th></tr></thead>
+        <tbody id="members-table"><tr class="empty-row"><td colspan="6">Loading…</td></tr></tbody>
+      </table>
+    </div>
+    {% endif %}
+
+    <!-- ===== SEARCH ===== -->
+    {% if page == 'search' %}
+    <div class="filter-bar">
+      <input type="text" placeholder="Search by title, author, ISBN, or genre…" id="search-q" oninput="loadSearch()" style="flex:2"/>
+      <select id="search-genre" onchange="loadSearch()">
+        <option value="">All Genres</option>
+        <option>Fiction</option><option>Non-Fiction</option><option>Science</option>
+        <option>History</option><option>Technology</option><option>Literature</option>
+      </select>
+      <select id="search-avail" onchange="loadSearch()">
+        <option value="">Any Availability</option>
+        <option value="yes">Available Only</option>
+        <option value="no">Unavailable</option>
+      </select>
+    </div>
+    <div id="search-count" style="font-size:0.82rem;color:var(--text-muted);margin-bottom:12px;"></div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>ISBN</th><th>Title</th><th>Author</th><th>Genre</th><th>Availability</th></tr></thead>
+        <tbody id="search-table"></tbody>
+      </table>
+    </div>
+    {% endif %}
+
+    <!-- ===== BORROW ===== -->
+    {% if page == 'borrow' %}
+    <div id="alert-box" class="alert"></div>
+    <div class="dash-card" style="max-width:560px;margin-bottom:28px;">
+      <div class="dash-card-title">📤 Issue a New Loan</div>
+      <div class="form-group">
+        <label>Select Member</label>
+        <select id="borrow-member"><option value="">— Choose Member —</option></select>
+      </div>
+      <div class="form-group">
+        <label>Select Book</label>
+        <select id="borrow-book"><option value="">— Choose Book —</option></select>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Borrow Date</label>
+          <input type="date" id="borrow-date" readonly/>
+        </div>
+        <div class="form-group">
+          <label>Due Date (14 days)</label>
+          <input type="date" id="borrow-due" readonly/>
+        </div>
+      </div>
+      <button class="btn btn-primary" onclick="issueLoan()" style="width:100%;justify-content:center;margin-top:6px;">📤 Issue Book</button>
+    </div>
+    <div class="section-header"><div class="section-title">Active Loans</div></div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Loan ID</th><th>Member</th><th>Book</th><th>Borrow Date</th><th>Due Date</th><th>Status</th></tr></thead>
+        <tbody id="active-loans-table"></tbody>
+      </table>
+    </div>
+    {% endif %}
+
+    <!-- ===== RETURN ===== -->
+    {% if page == 'return' %}
+    <div id="alert-box" class="alert"></div>
+    <div class="section-header"><div class="section-title">Return a Book</div></div>
+    <div class="filter-bar">
+      <input type="text" placeholder="Filter active loans…" id="return-filter" oninput="loadReturnTable()"/>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Loan ID</th><th>Member</th><th>Book</th><th>Borrow Date</th><th>Due Date</th><th>Status</th><th>Action</th></tr></thead>
+        <tbody id="return-table"></tbody>
+      </table>
+    </div>
+    {% endif %}
+
+    <!-- ===== LOANS ===== -->
+    {% if page == 'loans' %}
+    <div class="section-header"><div class="section-title">Loan History</div></div>
+    <div class="filter-bar">
+      <input type="text" placeholder="Search by member or book…" id="loans-filter" oninput="loadLoans()"/>
+      <select id="loans-status" onchange="loadLoans()">
+        <option value="">All Status</option>
+        <option>Borrowed</option><option>Returned</option><option>Overdue</option>
+      </select>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Loan ID</th><th>Member</th><th>Book</th><th>Borrow Date</th><th>Due Date</th><th>Return Date</th><th>Status</th></tr></thead>
+        <tbody id="loans-table"></tbody>
+      </table>
+    </div>
+    {% endif %}
+
+  </div>
+</div>
+
+<!-- TOAST -->
+<div id="toast"></div>
+
+<!-- ===== MODALS ===== -->
+<div class="modal-overlay" id="modal-add-book">
+  <div class="modal">
+    <div class="modal-title"><span>📚</span> Add New Book</div>
+    <div class="form-row">
+      <div class="form-group"><label>ISBN</label><input type="text" id="book-isbn" placeholder="978-..."/></div>
+      <div class="form-group"><label>Genre</label>
+        <select id="book-genre">
+          <option>Fiction</option><option>Non-Fiction</option><option>Science</option>
+          <option>History</option><option>Technology</option><option>Literature</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-group"><label>Title</label><input type="text" id="book-title" placeholder="Book title"/></div>
+    <div class="form-group"><label>Author</label><input type="text" id="book-author" placeholder="Author name"/></div>
+    <div class="form-group"><label>Total Copies</label><input type="number" id="book-qty" placeholder="e.g. 3" min="1"/></div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeModal('modal-add-book')">Cancel</button>
+      <button class="btn btn-primary" onclick="addBook()">Add Book</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modal-add-member">
+  <div class="modal">
+    <div class="modal-title"><span>👤</span> Add New Member</div>
+    <div class="form-group"><label>Full Name</label><input type="text" id="member-name" placeholder="Full name"/></div>
+    <div class="form-row">
+      <div class="form-group"><label>Email</label><input type="email" id="member-email" placeholder="email@example.com"/></div>
+      <div class="form-group"><label>Phone</label><input type="text" id="member-phone" placeholder="+1 234 567 8900"/></div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeModal('modal-add-member')">Cancel</button>
+      <button class="btn btn-primary" onclick="addMember()">Add Member</button>
+    </div>
+  </div>
+</div>
+
+<script src="/static/js/main.js"></script>
+</body>
+</html>
